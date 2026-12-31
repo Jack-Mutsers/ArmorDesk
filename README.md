@@ -42,8 +42,10 @@ A version you build yourself has no Bungie app built in. Choose Connect Bungie a
 - `node tests/update.mjs` installs a separate test copy, lets it update itself from a simulated release and removes it again.
 
 ## Releases
-Work on `develop` and open a pull request into `main`. Every push to `develop` and every pull request builds a test installer (`test-build.yml`). Every push to `main` publishes a release (`release.yml`) and raises the last number of the version. For a new first or second number, push a tag such as `v2.0.0` yourself; the next release continues from there.
+Work on `develop` and open a pull request into `main`. Everything is tested, built and published by GitDesk on this PC (`.gitdesk/pipeline.json`), without GitHub Actions:
+- Run checks locally, on a pull request, runs the tests and builds a test installer.
+- Release from this PC, after a merge into `main`, tests, builds and publishes the next version. Raise `versionPrefix` for a new minor or major version.
 
-The release builder needs three repository secrets with the Bungie app everyone signs in through: `BUNGIE_API_KEY`, `BUNGIE_CLIENT_ID` and `BUNGIE_CLIENT_SECRET`. They identify the app, not a person, and anyone can extract them from the installer. If they are misused, make new ones on Bungie's application page, change the secrets and release again.
+A release needs `ArmorDesk_API_Key.secret.txt` in the project folder, with the Bungie app everyone signs in through: the lines `API Key`, `OAuth client_id` and `OAuth client_secret`, each with its value on the next line. Git ignores that file. The keys identify the app, not a person, and anyone can extract them from the installer. If they are misused, make new ones on Bungie's application page, change the file and release again.
 
 The solver is [HiGHS](https://highs.dev) (MIT licence, see `web/vendor/HIGHS-LICENSE.txt`).

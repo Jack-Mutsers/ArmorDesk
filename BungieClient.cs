@@ -46,7 +46,7 @@ public sealed class BungieClient
         public DateTime RefreshExpires { get; set; }
     }
 
-    /// <summary>The app registration built into a release (see .github/workflows/release.yml), so people only have to sign in.</summary>
+    /// <summary>The app registration built into a release (see build-installer.ps1), so people only have to sign in.</summary>
     private static readonly Secrets? BuiltIn = ReadBuiltIn();
     public bool SharedKeys => _s.Shared;
 
