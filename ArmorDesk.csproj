@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>ArmorDesk</AssemblyName>
+    <RootNamespace>ArmorDesk</RootNamespace>
+    <ApplicationIcon>Assets\ArmorDesk.ico</ApplicationIcon>
+    <!-- Release versions come from build-installer.ps1 (-p:Version=x.y.z). -->
+    <Version>0.0.0-local</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Product>ArmorDesk</Product>
+    <Copyright>Copyright © 2026 Jack Mutsers.</Copyright>
+    <Description>Finds the best Destiny 2 Tier 5 armor, mods and fragments for your stat targets.</Description>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Only tests/update.mjs sets this. -->
+    <AssemblyMetadata Include="UpdateFeed" Value="$(UpdateFeed)" Condition="'$(UpdateFeed)' != ''" />
+    <Resource Include="Assets\ArmorDesk.ico" />
+    <!-- Only for a release: the Bungie app everyone signs in through. Never commit this file. -->
+    <EmbeddedResource Include="$(BungieAppFile)" LogicalName="bungie-app.json" Condition="'$(BungieAppFile)' != ''" />
+    <!-- Web UI assets copied next to the exe and served to WebView2 via a virtual host. -->
+    <Content Include="web\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,66 @@
+# Builds a test installer for every push to develop and every pull request into main. It is attached to the
+# run, not released, and has no Bungie app built in: it uses the keys already saved on the PC.
+name: Test build
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # all tags, to number the test build after the next release
+
+      - name: Work out test version
+        id: version
+        shell: pwsh
+        run: |
+          $versions = git tag --list 'v*' |
+            Where-Object { $_ -match '^v\d+\.\d+\.\d+$' } |
+            ForEach-Object { [version]$_.Substring(1) } |
+            Sort-Object -Descending
+          $next = if ($versions) { '{0}.{1}.{2}' -f $versions[0].Major, $versions[0].Minor, ($versions[0].Build + 1) } else { '1.7.0' }
+          "version=$next-test.${{ github.run_number }}" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+
+      - name: Test the calculations
+        shell: pwsh
+        run: |
+          foreach ($test in 'sources', 'fit 0', 'needs 0', 'dim 0', 'owned 0', 'equip 0') {
+            $name, $shard = $test -split ' '
+            node "tests/$name.mjs" $shard
+            if ($LASTEXITCODE -ne 0) { throw "tests/$name.mjs failed" }
+          }
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+
+      - name: Build installer
+        shell: pwsh
+        run: ./build-installer.ps1 -Version ${{ steps.version.outputs.version }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ArmorDesk-Setup-${{ steps.version.outputs.version }}
+          path: dist/ArmorDesk-Setup-${{ steps.version.outputs.version }}.exe
+          retention-days: 30

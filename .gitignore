@@ -1,0 +1,17 @@
+bin/
+obj/
+publish/
+dist/
+.vs/
+.claude/
+*.user
+
+# Keys and sign-ins never belong in this public repository.
+*secret*
+*token*
+*api_key*
+*apikey*
+*.key
+*.env
+account.bin
+bungie-app*.json

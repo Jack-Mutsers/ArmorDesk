@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArmorDesk</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <form id="setup" aria-label="Your build" onsubmit="return false">
+    <div id="account"></div>
+    <section>
+      <h2>Class</h2>
+      <div id="cls" class="seg" role="radiogroup" aria-label="Class"></div>
+    </section>
+    <section>
+      <h2>Stat targets</h2>
+      <p class="hint">The minimum you want for each stat. Leave a stat at 0 if you don't care. Star the ones that must come first.</p>
+      <div id="targets"></div>
+      <p id="budget" class="hint"></p>
+      <label class="line">Put spare points in <select id="extra"></select></label>
+    </section>
+    <section>
+      <h2>Exotic</h2>
+      <button type="button" id="exotic" class="choose" aria-haspopup="dialog"></button>
+    </section>
+    <section>
+      <h2>Set bonus</h2>
+      <button type="button" id="sets" class="choose" aria-haspopup="dialog"></button>
+      <div id="bonus" class="bonus"></div>
+    </section>
+    <section>
+      <h2>Subclass</h2>
+      <div id="subclass" class="seg wrap" role="radiogroup" aria-label="Subclass"></div>
+      <h3>Aspects</h3>
+      <p class="hint">Pick two. They decide how many fragments fit.</p>
+      <div id="aspects"></div>
+      <h3>Fragments</h3>
+      <p id="slotUse" class="hint"></p>
+      <p id="slotFull" class="lock"></p>
+      <label class="check"><input type="checkbox" id="suggest"> <span>Fill free slots with stat fragments<small>Fragments you mark as Skip are never picked.</small></span></label>
+      <div id="fragments"></div>
+    </section>
+    <section>
+      <h2>Armor mods</h2>
+      <p class="hint">The +10 stat mod and tuning come from the calculation. Choose the other mods here; a place left on “Keep” stays as it is in the game.</p>
+      <div id="mods"></div>
+    </section>
+    <section>
+      <h2>Temporary bonuses</h2>
+      <p class="hint">Font mods you chose above count on their own: +20, +40 or +50 for 1, 2 or 3 copies while you have Armor Charge. Type in other bonuses here, such as the artifact perk Tightly Woven (Class and Grenade while Woven Mail is active) or a set bonus.</p>
+      <div id="boosts"></div>
+      <label class="check"><input type="checkbox" id="countBoosts"> <span>Count these towards the targets</span></label>
+    </section>
+    <section>
+      <h2>Farming</h2>
+      <label class="check"><input type="checkbox" id="balancedOnly"> <span>Only farm for Balanced Tuning<small>Any tuned stat will do on new pieces, so they are easier to get.</small></span></label>
+    </section>
+    <button type="button" id="reset" class="quiet">Reset everything</button>
+    <div id="about" hidden><span id="version"></span> <span id="updateState" role="status"></span><button type="button" id="checkUpdate" class="quiet">Check for updates</button></div>
+  </form>
+  <div id="right">
+    <div id="update" role="status" hidden></div>
+    <div id="views" class="seg" role="tablist" aria-label="Which armor"></div>
+    <div id="result" aria-live="polite"></div>
+    <div id="equip"></div>
+  </div>
+</main>
+<dialog id="picker" aria-labelledby="pickTitle">
+  <div class="pickhead"><h2 id="pickTitle"></h2><input type="search" id="pickFilter" autocomplete="off"><button type="button" id="pickClose">Close</button></div>
+  <p id="pickHint" class="hint"></p>
+  <div id="pickBody"></div>
+  <div id="pickFoot"><p id="pickCount" role="status"></p><button type="button" id="pickNone">Deselect all</button><button type="button" id="pickOk" class="primary">Confirm</button></div>
+</dialog>
+<dialog id="keys">
+  <form method="dialog">
+    <h2>Connect your Bungie account</h2>
+    <p class="hint">Bungie only lets registered apps read your vault and equip armor. You register ArmorDesk once, for yourself; it is free.</p>
+    <ol>
+      <li><button type="button" id="openKeys">Open Bungie's application page</button> Bungie first asks you to sign in with the account you play on, such as Steam or PlayStation. If you end up on another Bungie page afterwards, use the button again.</li>
+      <li>Choose Create New App. Give it any name; the website can stay empty.</li>
+      <li>Set OAuth Client Type to <b>Confidential</b> and Redirect URL to <code id="redirect"></code></li>
+      <li>Under Scope, tick the boxes for reading your Destiny 2 vault and inventory, and for moving and equipping gear. Leave the rest empty.</li>
+      <li>Agree to the terms, create the app and copy its three values here.</li>
+    </ol>
+    <p class="hint">Do you get “404: Page Not Found” after signing in? Then Bungie couldn't open its page for setting up a profile. Sign in with another platform you have linked, or try again later. Calculating works without an account.</p>
+    <label class="field"><span>API key</span><input type="password" id="apiKey" autocomplete="off"></label>
+    <label class="field"><span>OAuth client ID</span><input type="text" id="clientId" inputmode="numeric" autocomplete="off"></label>
+    <label class="field"><span>OAuth client secret</span><input type="password" id="clientSecret" autocomplete="off"></label>
+    <p class="hint">They are stored encrypted on this PC and only sent to Bungie.</p>
+    <p id="keysError" class="error" role="alert"></p>
+    <div class="line end"><button value="cancel" formnovalidate>Cancel</button><button type="button" id="saveKeys" class="primary">Save and sign in</button></div>
+  </form>
+</dialog>
+<dialog id="signin" aria-labelledby="signinTitle">
+  <h2 id="signinTitle">Sign in with your browser</h2>
+  <p>Bungie's page is open in your browser. Sign in there and approve ArmorDesk. If your browser asks whether it may open ArmorDesk, allow it. Then you're done.</p>
+  <p id="signinError" class="error" role="alert"></p>
+  <div class="line"><select id="signinWhich" aria-label="Browser"></select><button type="button" id="signinOpen">Open the page again</button><button type="button" id="signinOther">Use another account</button></div>
+  <div class="line end"><button type="button" id="signinHere" class="quiet">Sign in inside ArmorDesk instead</button><button type="button" id="signinCancel">Cancel</button></div>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
