@@ -1,6 +1,6 @@
-// Starts the published app off-screen and checks that it calculates a build. Usage: node tests/app.mjs
+// Starts the published app off-screen and checks that it calculates a build. Usage: node tests/app.mjs [--signin] [--built-in]
 import { spawn } from 'node:child_process';
-import { mkdtempSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
+import { mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
 const data = mkdtempSync(join(tmpdir(), 'armordesk-test-')); // never the real keys, and works while the app is open
 const app = spawn(process.env.APP ?? 'publish/ArmorDesk.exe', ['--offscreen', '--data=' + data], { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9377' } });
 let page; const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -19,6 +19,10 @@ try {
     [{ method: 'installUpdate' }, /no update to install/]];
   if (!JSON.parse(await ask({ method: 'status' })).signedIn) checks.push([{ method: 'api', path: '/Destiny2/Manifest/' }, /Sign in to Bungie first/]);
   for (const [m, want] of checks) { const a = await ask(m), good = want.test(JSON.parse('"x"') && a); console.log(good ? 'ok' : 'WRONG', m.method, m.path ?? '', a); if (!good) process.exitCode = 1; }
+  if (process.argv.includes('--built-in')) { // a release must come with the Bungie app everyone signs in through
+    const { builtIn, configured } = JSON.parse(await ask({ method: 'status' })), good = builtIn && configured;
+    console.log(good ? 'ok' : 'WRONG', 'the Bungie app is built in'); if (!good) process.exitCode = 1;
+  }
   const pics = await ev(`(async()=>{document.getElementById('exotic').click();let n=0;for(let i=0;i<40&&!n;i++){await new Promise(r=>setTimeout(r,250));n=[...document.querySelectorAll('#pickBody img')].filter(i=>i.naturalWidth).length}document.getElementById('pickClose').click();return n})()`);
   console.log(pics ? 'ok' : 'WRONG', 'exotic pictures loaded:', pics); if (!pics) process.exitCode = 1;
   const sets = await ev(`(()=>{document.getElementById('sets').click();const p=()=>document.querySelectorAll('#pickBody [data-pick]');p()[0].click();p()[2].click();const full=p()[4].disabled;document.getElementById('pickOk').click();return full+' '+document.querySelectorAll('#bonus .perk').length})()`);
@@ -48,4 +52,7 @@ try {
     console.log(hit ? 'ok sign-in window opened ' + new URL(hit.url).host + new URL(hit.url).pathname : 'WRONG sign-in window stayed blank'); if (!hit) process.exitCode = 1;
   }
   ws.close();
-} finally { app.kill(); }
+} finally {
+  app.kill();
+  for (let i = 0; i < 20; i++) { await wait(500); try { rmSync(data, { recursive: true, force: true }); break; } catch { /* the browser part is still closing */ } }
+}

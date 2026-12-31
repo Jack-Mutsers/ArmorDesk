@@ -1,0 +1,22 @@
+{
+  // ArmorDesk's pipeline, run by GitDesk on this PC (no GitHub Actions).
+  // A pull request's "Run checks locally" runs "test" and reports it as the "build" check.
+  // After a merge into main, "release" builds the next version and publishes it with the installer.
+  // Installed copies find that release (Updater.cs), so the installer's name must stay ArmorDesk-Setup-{version}.exe.
+  // Raise versionPrefix for a new minor or major version.
+  "check": "build",
+  "versionPrefix": "1.7",
+  "tagPrefix": "v",
+  "test": {
+    "run": "./build-installer.ps1 -Version {version}-check -Test",
+    "timeoutMinutes": 20
+  },
+  "release": {
+    "branch": "main",
+    "run": "./build-installer.ps1 -Version {version} -Test -Release",
+    "timeoutMinutes": 20,
+    "title": "ArmorDesk {version}",
+    "notes": "**Install:** download `ArmorDesk-Setup-{version}.exe` and run it. An installed ArmorDesk (1.7.0 or newer) offers the update by itself.",
+    "assets": [ "dist/ArmorDesk-Setup-{version}.exe" ]
+  }
+}
