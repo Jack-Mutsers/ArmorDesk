@@ -243,7 +243,7 @@ function drawAccount() {
   const left = accountBusy ? `<p class="hint">${accountBusy}</p>`
     : account ? `<div><strong>${name}</strong><small>${plural(owned, `Tier 5 ${state.cls} piece`)} found${account.differs ? `. ${plural(account.differs, 'piece')} on your account add up differently than the game shows, so check those` : ''}</small></div>`
     : `<p class="hint">${login.signedIn ? 'Your vault isn\'t loaded.' : 'Connect to use the armor you own.'}</p>`;
-  el.innerHTML = left + (accountBusy ? '' : `<span class="btns">${account || login.signedIn ? '<button type="button" id="again">Refresh</button><button type="button" id="out" class="quiet">Sign out</button>'
+  el.innerHTML = left + (accountBusy ? '' : `<span class="btns">${account || login.signedIn ? '<button type="button" id="again">Refresh</button><button type="button" id="out" class="danger">Sign out</button>'
     : `<button type="button" id="in" class="primary">${login.builtIn ? 'Sign in with Bungie' : login.configured ? 'Sign in' : 'Connect Bungie account'}</button>${login.configured && !login.builtIn ? '<button type="button" id="edit" class="quiet">Change keys</button>' : ''}`}</span>`)
     + (accountError ? `<p class="error" role="alert">${esc(accountError)}</p>` : '');
   const on = (id, f) => { if ($(id)) $(id).onclick = f; }, keys = () => { $('redirect').textContent = login.redirect ?? ''; $('keysError').textContent = ''; $('keys').showModal(); };
