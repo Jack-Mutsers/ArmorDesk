@@ -15,6 +15,6 @@ export const host = (method, args = {}) => webview
 export const bungie = (path, body) => host('api', body ? { path, body } : { path });
 export async function read(path) { // like bungie(), but an error answer becomes an exception
   const r = await bungie(path);
-  if (r.ErrorCode !== 1) throw new Error(r.ErrorCode === 5 ? 'Destiny 2 is down for maintenance.' : r.Message || 'Bungie gave no answer.');
+  if (r.ErrorCode !== 1) throw Object.assign(new Error(r.ErrorCode === 5 ? 'Destiny is down for maintenance.' : r.Message || 'Bungie gave no answer.'), { code: r.ErrorCode });
   return r.Response;
 }

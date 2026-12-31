@@ -1,6 +1,6 @@
 # ArmorDesk
 
-Finds the best Destiny 2 Tier 5 armor (Armor 3.0) for the stats and set bonuses you want, checks what you already own, and equips it.
+Finds the best Destiny 2 Tier 5 armor (Armor 3.0) for the stats and set bonuses you want, checks what you already own, and equips it. It does the same for Destiny 1; choose the game at the top left.
 
 1. **Ideal set**: the best build for your targets, per armor slot. It uses pieces you own where they fit and shows what is left to farm.
 2. **Best from my armor**: the closest you can get with the Tier 5 pieces you have now.
@@ -13,7 +13,7 @@ Calculating works offline; the pictures of armor and set bonuses are loaded from
 ## Installing
 Download `ArmorDesk-Setup-<version>.exe` from the [newest release](https://github.com/Jack-Mutsers/ArmorDesk/releases/latest) and run it. Windows may warn about an unknown publisher, because the installer isn't signed: choose More info, then Run anyway.
 
-ArmorDesk looks for a new release when it starts and every six hours after that. It shows the new version, and installs it when you choose Update now. Your version is in the title bar and at the bottom of the left side.
+ArmorDesk looks for a new release when it starts and every six hours after that, or after 15 minutes when GitHub couldn't be reached. It shows the new version, and installs it when you choose Update now. Your version is in the title bar and at the bottom of the left side.
 
 ## Signing in
 Choose Sign in with Bungie. That opens Bungie's page in your browser; after you approve ArmorDesk, Bungie opens `armordesk://signin`, which the installer has connected to ArmorDesk. Your sign-in is stored in `%LOCALAPPDATA%\ArmorDesk\account.bin`, encrypted for your Windows user, and only sent to Bungie.
@@ -23,7 +23,19 @@ A version you build yourself has no Bungie app built in. Choose Connect Bungie a
 - Redirect URL: `armordesk://signin`
 - Scope: read your Destiny 2 vault and inventory, and move or equip gear
 
-## Rules it uses
+## Destiny 1
+Uses the same sign-in, when a PlayStation or Xbox account with Destiny 1 characters is linked to your Bungie account. With both, you choose one next to Refresh.
+
+You choose a tier from 0 to 5 for Intellect, Discipline and Strength, and an exotic if you want. ArmorDesk shows the best set from your characters and vault, every combination of tiers your armor can reach, and the set with the fewest new pieces to find. Equip moves the armor and puts it on. Bungie offers no way to switch the stat nodes on armor, so you get a list of those to set in the game.
+
+- Each tier is 60 points, and a stat stops counting at 300. All seven slots count: helmet, gauntlets, chest, legs, class item, artifact and ghost.
+- A piece has two stat nodes, of which one can be on. In the vault Bungie doesn't say whether a node is unlocked.
+- One exotic across helmet, gauntlets, chest and legs. Exotic class items don't count towards it.
+- Armor below 280 light is left out, and so is the artifact Memory of Felwinter, which takes your super away.
+- Stats grow until 335 light. "Count armor as fully infused" shows what a piece will have by then.
+- The size of a perfect roll, the stat nodes and the growth by light follow Destiny Item Manager's Destiny 1 code (MIT licence).
+
+## Destiny 2 rules it uses
 - Tier 5 pieces: 30 / 25 / 20, in one of the 12 archetypes. The archetype fixes the first two stats, the third can be any other stat.
 - Masterwork: +5 in the three remaining stats.
 - Tuning mod: +5 in the piece's tuned stat and −5 in any other, or Balanced Tuning (+1 in the three lowest stats).
@@ -35,10 +47,11 @@ A version you build yourself has no Bungie app built in. Choose Connect Bungie a
 - Fragment changes per subclass and class. Echo of Persistence and Spark of Focus lower Weapons on Hunter, Health on Titan and Class on Warlock.
 
 ## Working on it
+- `web/d1/` is the Destiny 1 side. `node scripts/build-data-d1.mjs` refreshes `web/d1/data.js`; `node tests/d1.mjs` compares it with a full search and equips sets on a simulated account.
 - `node scripts/build-data.mjs` refreshes `web/data.js` and `web/data-account.js` from Bungie's game database after a game update.
 - `node scripts/serve.mjs` serves the interface on http://localhost:5177 with a simulated Bungie account (`tests/fake-bungie.mjs`).
 - `node tests/brute.mjs <0-3>` compares the solver with a full search; `node tests/builds.mjs <0-3>` recounts full builds; `tests/owned.mjs` checks owned armor, sets and exotics; `tests/equip.mjs` equips builds on the simulated account; `tests/app.mjs` tests the published app. The shards can run at the same time.
-- `build-installer.ps1 -Version 1.7.0-local` makes `dist\ArmorDesk-Setup-1.7.0-local.exe`. Test versions don't look for updates.
+- `build-installer.ps1 -Version 1.8.0-local` makes `dist\ArmorDesk-Setup-1.8.0-local.exe`. Test versions don't look for updates.
 - `node tests/update.mjs` installs a separate test copy, lets it update itself from a simulated release and removes it again.
 
 ## Releases

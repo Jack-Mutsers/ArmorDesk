@@ -41,6 +41,7 @@ public sealed class Updater(string folder)
 
     private static Version? Release(string? text) => text != null && Regex.IsMatch(text, @"^v?\d+\.\d+\.\d+$") ? Version.Parse(text.TrimStart('v')) : null;
 
+    private sealed class RefusedException(string message) : Exception(message);
     private sealed record Found(Version Version, string Url, string Sha256);
     private Found? _found;
 
@@ -54,6 +55,12 @@ public sealed class Updater(string folder)
             using var req = new HttpRequestMessage(HttpMethod.Get, Latest);
             req.Headers.Accept.ParseAdd("application/vnd.github+json");
             using var res = await Http.SendAsync(req, limit.Token);
+            // GitHub answers 60 anonymous requests per hour from one connection.
+            if ((int)res.StatusCode is 403 or 429)
+            {
+                var at = res.Headers.TryGetValues("X-RateLimit-Reset", out var v) && long.TryParse(v.First(), out var reset) ? DateTimeOffset.FromUnixTimeSeconds(reset).ToLocalTime() : DateTimeOffset.Now.AddHours(1);
+                throw new RefusedException($"GitHub got too many requests from your connection. ArmorDesk looks again after {at:HH:mm}.");
+            }
             res.EnsureSuccessStatusCode();
             using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(limit.Token));
             var root = doc.RootElement;
@@ -70,6 +77,7 @@ public sealed class Updater(string folder)
             }
             return null; // the release has no installer yet
         }
+        catch (RefusedException ex) { throw new InvalidOperationException(ex.Message); }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException or KeyNotFoundException or InvalidOperationException)
         {
             throw new InvalidOperationException("Couldn't look for updates. Try again later.");

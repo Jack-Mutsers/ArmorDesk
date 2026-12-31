@@ -8,8 +8,10 @@
 </head>
 <body>
 <main>
-  <form id="setup" aria-label="Your build" onsubmit="return false">
+  <div id="left">
+    <div id="games" class="seg" role="radiogroup" aria-label="Game"><button type="button" role="radio" data-game="d2">Destiny 2</button><button type="button" role="radio" data-game="d1">Destiny 1</button></div>
     <div id="account"></div>
+  <form id="setup" aria-label="Your Destiny 2 build" onsubmit="return false">
     <section>
       <h2>Class</h2>
       <div id="cls" class="seg" role="radiogroup" aria-label="Class"></div>
@@ -58,13 +60,42 @@
       <label class="check"><input type="checkbox" id="balancedOnly"> <span>Only farm for Balanced Tuning<small>Any tuned stat will do on new pieces, so they are easier to get.</small></span></label>
     </section>
     <button type="button" id="reset" class="quiet">Reset everything</button>
-    <div id="about" hidden><span id="version"></span> <span id="updateState" role="status"></span><button type="button" id="checkUpdate" class="quiet">Check for updates</button></div>
   </form>
+  <form id="setup1" aria-label="Your Destiny 1 build" onsubmit="return false" hidden>
+    <section>
+      <h2>Class</h2>
+      <div id="cls1" class="seg" role="radiogroup" aria-label="Class"></div>
+    </section>
+    <section>
+      <h2>Stat tiers</h2>
+      <p class="hint">The tier you want for each stat, 60 points each. The time is how long the ability takes to come back; two times mean it depends on your subclass.</p>
+      <div id="targets1"></div>
+      <p id="budget1" class="hint"></p>
+    </section>
+    <section>
+      <h2>Exotic</h2>
+      <button type="button" id="exotic1" class="choose" aria-haspopup="dialog"></button>
+    </section>
+    <section>
+      <h2>Infusing</h2>
+      <label class="check"><input type="checkbox" id="infused"> <span>Count armor as fully infused<small>Stats grow until 335 light. Leave this off to see what you can wear right now.</small></span></label>
+    </section>
+    <button type="button" id="reset1" class="quiet">Reset everything</button>
+  </form>
+    <div id="about" hidden><span id="version"></span> <span id="updateState" role="status"></span><button type="button" id="checkUpdate" class="quiet">Check for updates</button></div>
+  </div>
   <div id="right">
     <div id="update" role="status" hidden></div>
-    <div id="views" class="seg" role="tablist" aria-label="Which armor"></div>
+    <div id="d2">
+    <div id="views" class="seg views" role="tablist" aria-label="Which armor"></div>
     <div id="result" aria-live="polite"></div>
-    <div id="equip"></div>
+    <div id="equip" class="equip"></div>
+    </div>
+    <div id="d1" hidden>
+    <div id="views1" class="seg views" role="tablist" aria-label="Which armor"></div>
+    <div id="result1" aria-live="polite"></div>
+    <div id="equip1" class="equip"></div>
+    </div>
   </div>
 </main>
 <dialog id="picker" aria-labelledby="pickTitle">
