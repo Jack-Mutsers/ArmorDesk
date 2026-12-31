@@ -133,8 +133,10 @@ function planMods(account, { item, mod, tuning, mods = [] }, { plug, warnings })
   if (now[item.tune] !== t) plug((tuning.type === 'balanced' ? 'Set Balanced Tuning' : `Tune +${NAME[tuning.plus]} / −${NAME[tuning.minus]}`) + on, item.id, item.tune, t);
 }
 
-const STOP = { 5: 'Destiny 2 is down for maintenance.', 99: 'Sign in again to continue.',
-  1671: 'The game doesn\'t allow this here. Go to orbit or a social space such as the Tower, or close the game, and try again.' };
+const STOP = { 5: 'Destiny is down for maintenance.', 99: 'Sign in again to continue.',
+  1671: 'The game doesn\'t allow this here. Go to orbit or a social space such as the Tower, or close the game, and try again.',
+  1634: 'The game doesn\'t allow this here. Go to orbit or the Tower, or close the game, and try again.',
+  1640: 'The game locked your equipment during your last activity. Log in to that character once and try again.' };
 const THROTTLED = new Set([31, 35, 36, 37, 51, 54, 56, 57, 1672]);
 
 /** Runs the steps in order. call(path, body) -> Bungie response. Returns {done, failed: [{step, message}], stopped}. */

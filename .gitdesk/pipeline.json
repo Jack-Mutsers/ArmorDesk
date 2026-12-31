@@ -5,7 +5,7 @@
   // Installed copies find that release (Updater.cs), so the installer's name must stay ArmorDesk-Setup-{version}.exe.
   // Raise versionPrefix for a new minor or major version.
   "check": "build",
-  "versionPrefix": "1.7",
+  "versionPrefix": "1.8",
   "tagPrefix": "v",
   "test": {
     "run": "./build-installer.ps1 -Version {version}-check -Test",

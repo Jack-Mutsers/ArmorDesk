@@ -16,8 +16,9 @@ try {
   const ask = m => ev(`new Promise(r=>{const w=chrome.webview,f=e=>{const d=JSON.parse(e.data);if(d.id===${n + 900}){w.removeEventListener('message',f);r(JSON.stringify(d.error??d.result))}};w.addEventListener('message',f);w.postMessage(JSON.stringify({id:${n + 900},...${JSON.stringify(m)}}))})`);
   const checks = [[{ method: 'status' }, /"redirect":"armordesk:\/\/signin"/], [{ method: 'saveKeys', apiKey: '', clientId: 'x' }, /Fill in the API key/],
     [{ method: 'api', path: '/App/OAuth/Token/' }, /isn't allowed/], [{ method: 'openDim', url: 'https://example.com/loadouts?loadout=1' }, /isn't allowed/], [{ method: 'nonsense' }, /Unknown request/],
+    [{ method: 'api', path: '/D1/Platform/App/OAuth/Token/' }, /isn't allowed/], [{ method: 'api', path: '/D1/Platform/Destiny/%2e%2e/App/' }, /isn't allowed/],
     [{ method: 'installUpdate' }, /no update to install/]];
-  if (!JSON.parse(await ask({ method: 'status' })).signedIn) checks.push([{ method: 'api', path: '/Destiny2/Manifest/' }, /Sign in to Bungie first/]);
+  if (!JSON.parse(await ask({ method: 'status' })).signedIn) checks.push(...['/Destiny2/Manifest/', '/D1/Platform/Destiny/2/MyAccount/Vault/'].map(path => [{ method: 'api', path }, /Sign in to Bungie first/]));
   for (const [m, want] of checks) { const a = await ask(m), good = want.test(JSON.parse('"x"') && a); console.log(good ? 'ok' : 'WRONG', m.method, m.path ?? '', a); if (!good) process.exitCode = 1; }
   if (process.argv.includes('--built-in')) { // a release must come with the Bungie app everyone signs in through
     const { builtIn, configured } = JSON.parse(await ask({ method: 'status' })), good = builtIn && configured;
@@ -27,6 +28,8 @@ try {
   console.log(pics ? 'ok' : 'WRONG', 'exotic pictures loaded:', pics); if (!pics) process.exitCode = 1;
   const sets = await ev(`(()=>{document.getElementById('sets').click();const p=()=>document.querySelectorAll('#pickBody [data-pick]');p()[0].click();p()[2].click();const full=p()[4].disabled;document.getElementById('pickOk').click();return full+' '+document.querySelectorAll('#bonus .perk').length})()`);
   console.log(sets === 'true 2' ? 'ok' : 'WRONG', 'two set bonuses chosen, no room for a third:', sets); if (sets !== 'true 2') process.exitCode = 1;
+  const old = await ev(`(async()=>{const q=s=>document.querySelector(s);q('[data-game=d1]').click();q('#views1 [data-v=ideal]').click();let t='';for(let i=0;i<40&&!/Tier/.test(t);i++){await new Promise(r=>setTimeout(r,250));t=q('#result1 h1')?.innerText??''}const seen=q('#d2').hidden&&!q('#d1').hidden;q('[data-game=d2]').click();return t+' '+seen})()`);
+  console.log(old === 'Tier 12: 5 / 5 / 2 true' ? 'ok' : 'WRONG', 'Destiny 1:', old); if (old !== 'Tier 12: 5 / 5 / 2 true') process.exitCode = 1;
   const copy = await ev(`navigator.permissions.query({name:'clipboard-write'}).then(p=>p.state)`); // asked, not tried: that would replace the user's clipboard
   console.log(copy === 'granted' ? 'ok' : 'WRONG', 'may copy text:', copy); if (copy !== 'granted') process.exitCode = 1;
   // The sign-in window must open Bungie's page. Made-up keys, in the test's own data folder.

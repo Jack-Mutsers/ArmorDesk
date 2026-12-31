@@ -8,6 +8,7 @@ import { planEquip, runSteps, modVersion } from './equip.js';
 import { host, bungie, read, available } from './host.js';
 import { dimLink } from './dim.js';
 import { setSearch, sourceText } from './sources.js';
+import { createD1 } from './d1/screen.js';
 import { NAME, cap, plural, effects, picture, armorPicture, buildHtml, buildText } from './view.js';
 
 const $ = id => document.getElementById(id);
@@ -18,7 +19,7 @@ const ENERGY = 11, STAT_MOD_COST = 3;
 const DEFAULTS = {
   targets: { ...each(0), weapons: 150, health: 100, grenade: 100 }, must: each(false), extra: '',
   exotic: 'any', set0: 0, count0: 2, set1: 0, balancedOnly: false, cls: 'hunter', subclass: 'prismatic', aspects: [], suggest: true,
-  fragments: {}, mods: SLOT_NAMES.map(() => ['', '', '']), other: each(0), countBoosts: false, view: 'ideal', character: '', browser: '',
+  fragments: {}, mods: SLOT_NAMES.map(() => ['', '', '']), other: each(0), countBoosts: false, view: 'ideal', character: '', browser: '', game: 'd2',
 };
 const KEY = 'armordesk.build';
 let state = load();
@@ -203,10 +204,15 @@ async function fetchAccount() {
   return readProfile(await read(`/Destiny2/${member.membershipType}/Profile/${member.membershipId}/?components=${PROFILE_COMPONENTS}`));
 }
 async function refresh() {
+  if (accountBusy) return; // one at a time
   accountBusy = 'Reading your vault…'; accountError = ''; drawAccount();
+  if (state.game === 'd1') {
+    try { await d1.refresh(); } catch (e) { accountError = e.message; login = await host('status').catch(() => login); if (!login.signedIn) d1.clear(); }
+    accountBusy = ''; drawAccount(); if (state.game !== 'd1' && !account && login.signedIn) refresh(); return;
+  }
   try { account = await fetchAccount(); if (!account.characters.length) throw new Error('No Destiny 2 characters found on this account.'); }
   catch (e) { accountError = e.message; login = await host('status').catch(() => login); if (!login.signedIn) account = null; }
-  accountBusy = ''; drawAccount(); drawExotics(); drawMods(); changed();
+  accountBusy = ''; drawAccount(); drawExotics(); drawMods(); changed(); if (state.game === 'd1' && !d1.loaded && login.signedIn) refresh();
 }
 // Signing in happens in the user's own browser, which comes back to ArmorDesk by itself.
 let signingIn = 0, forgetful = false; // forgetful: after signing out, Bungie must ask for the account again
@@ -224,7 +230,7 @@ async function signIn() {
     catch (e) { if (mine === signingIn) $('signinError').textContent = e.message; await new Promise(r => setTimeout(r, 300)); }
   }
 }
-async function signedIn() { stopSignIn(); forgetful = false; member = null; await refresh(); }
+async function signedIn() { stopSignIn(); forgetful = false; account = member = null; d1.clear(); accountBusy = ''; await refresh(); }
 function stopSignIn() { signingIn++; if ($('signin').open) $('signin').close(); }
 async function signInHere() {
   stopSignIn(); host('cancelSignIn').catch(() => {});
@@ -240,15 +246,18 @@ function drawAccount() {
   const el = $('account'); if (!available) { el.hidden = true; return; }
   const name = member ? esc(member.bungieGlobalDisplayName || member.displayName || 'your account') : '';
   const owned = myArmor().length;
+  const old = state.game === 'd1', have = old ? d1.loaded : !!account;
   const left = accountBusy ? `<p class="hint">${accountBusy}</p>`
-    : account ? `<div><strong>${name}</strong><small>${plural(owned, `Tier 5 ${state.cls} piece`)} found${account.differs ? `. ${plural(account.differs, 'piece')} on your account add up differently than the game shows, so check those` : ''}</small></div>`
+    : old && have ? d1.accountHtml()
+    : have ? `<div><strong>${name}</strong><small>${plural(owned, `Tier 5 ${state.cls} piece`)} found${account.differs ? `. ${plural(account.differs, 'piece')} on your account add up differently than the game shows, so check those` : ''}</small></div>`
     : `<p class="hint">${login.signedIn ? 'Your vault isn\'t loaded.' : 'Connect to use the armor you own.'}</p>`;
-  el.innerHTML = left + (accountBusy ? '' : `<span class="btns">${account || login.signedIn ? '<button type="button" id="again">Refresh</button><button type="button" id="out" class="danger">Sign out</button>'
+  el.innerHTML = left + (accountBusy ? '' : `<span class="btns">${old ? d1.platformHtml() : ''}${have || login.signedIn ? '<button type="button" id="again">Refresh</button><button type="button" id="out" class="danger">Sign out</button>'
     : `<button type="button" id="in" class="primary">${login.builtIn ? 'Sign in with Bungie' : login.configured ? 'Sign in' : 'Connect Bungie account'}</button>${login.configured && !login.builtIn ? '<button type="button" id="edit" class="quiet">Change keys</button>' : ''}`}</span>`)
     + (accountError ? `<p class="error" role="alert">${esc(accountError)}</p>` : '');
   const on = (id, f) => { if ($(id)) $(id).onclick = f; }, keys = () => { $('redirect').textContent = login.redirect ?? ''; $('keysError').textContent = ''; $('keys').showModal(); };
+  if ($('platform1')) $('platform1').onchange = e => { d1.setPlatform(+e.target.value); refresh(); };
   on('again', refresh); on('in', () => login.configured ? signIn() : keys()); on('edit', keys);
-  on('out', async () => { login = await host('signOut'); forgetful = true; account = member = null; accountError = ''; drawAccount(); drawExotics(); drawMods(); changed(); });
+  on('out', async () => { login = await host('signOut'); forgetful = true; account = member = null; d1.clear(); accountError = ''; drawAccount(); drawExotics(); drawMods(); changed(); });
 }
 $('openKeys').onclick = () => host('openKeysPage');
 $('saveKeys').onclick = async () => {
@@ -301,12 +310,12 @@ async function prepare() {
   drawEquip();
 }
 async function start() {
-  const r = results[state.view], s = equipState; s.running = true; s.note = ''; $('setup').inert = $('views').inert = true; drawEquip();
+  const r = results[state.view], s = equipState; s.running = true; s.note = ''; $('left').inert = $('views').inert = true; drawEquip();
   const res = await runSteps(s.steps, bungie, (n, st, msg) => { s.status[n] = [st, msg]; drawEquip(); });
   s.note = 'Checking the result…'; drawEquip();
   let left = null;
   try { left = await stepsNow(r); if (left.steps.length && !res.failed.length) { await new Promise(x => setTimeout(x, 4000)); left = await stepsNow(r); } } catch { /* reported below */ }
-  s.running = false; s.finished = true; $('setup').inert = $('views').inert = false;
+  s.running = false; s.finished = true; $('left').inert = $('views').inert = false;
   s.note = res.stopped ? `Stopped: ${res.stopped}` : res.failed.length ? `Done, but ${plural(res.failed.length, 'step')} didn't work.`
     : !left ? 'All steps went through. I could not read your character again to check.'
     : left.steps.length ? `All steps went through, but the game still shows ${plural(left.steps.length, 'difference')}. It can lag a minute; prepare again to check.` : 'Done. Your character wears this build.';
@@ -340,7 +349,7 @@ function drawSetup() {
     $('ot-' + s).onblur = e => { e.target.value = state.other[s]; };
   }
   $('exotic').onclick = pickExotic; $('sets').onclick = pickSets;
-  $('reset').onclick = () => { locks = {}; state = tidy({ ...structuredClone(DEFAULTS), view: state.view, character: state.character, browser: state.browser }); drawSetup(); changed(); };
+  $('reset').onclick = () => { locks = {}; state = tidy({ ...structuredClone(DEFAULTS), view: state.view, character: state.character, browser: state.browser, game: state.game }); drawSetup(); changed(); };
   segment('cls', ['hunter', 'titan', 'warlock'], v => { state.cls = v; state.aspects = []; if (state.exotic !== 'none') state.exotic = 'any'; });
   segment('subclass', Object.keys(FRAGMENTS).sort((a, b) => (a !== 'prismatic') - (b !== 'prismatic') || a.localeCompare(b)), v => { state.subclass = v; state.aspects = []; });
   drawExotics(); drawSets(); drawSubclass(); drawMods(); drawAccount(); budget();
@@ -497,28 +506,46 @@ function budget() {
 // Pictures come from Bungie. Without internet the frame stays empty.
 document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
 
-drawSetup(); calculate();
+// ---- Destiny 1 or 2 -------------------------------------------------------------------------
+const d1 = createD1({ openPicker, accountChanged: () => drawAccount() });
+let shown1 = false;
+function showGame() {
+  const old = state.game === 'd1';
+  for (const id of ['setup', 'd2']) $(id).hidden = old;
+  for (const id of ['setup1', 'd1']) $(id).hidden = !old;
+  for (const b of $('games').children) b.setAttribute('aria-checked', b.dataset.game === state.game);
+  if (old && !shown1) { shown1 = true; d1.calculate(); }
+  drawAccount();
+}
+$('games').onclick = e => {
+  const g = e.target.dataset.game; if (!g || g === state.game) return;
+  state.game = g; accountError = ''; save(); showGame(); $('left').scrollTop = 0;
+  if (login.signedIn && !(g === 'd1' ? d1.loaded : account)) refresh();
+};
+
+showGame(); drawSetup(); calculate();
 if (available) host('status').then(s => { login = s; drawAccount(); showVersion(s.version); if (s.signedIn) refresh(); }).catch(() => {});
 
-// ArmorDesk looks for a new release when it starts and every six hours after that. Nothing is installed without a click.
+// ArmorDesk looks for a new release when it starts and every six hours after that, or after 15 minutes when that failed. Nothing is installed without a click.
 const released = v => /^\d+\.\d+\.\d+$/.test(v);
-let updating = false;
+let updating = false, nextCheck;
 function showVersion(version) {
   if (!version) return;
   $('about').hidden = false; $('version').textContent = `ArmorDesk ${version}`;
   $('checkUpdate').hidden = !released(version);
   if (!released(version)) return void ($('updateState').textContent = 'Test version, without updates');
-  checkUpdate(); setInterval(checkUpdate, 6 * 3600e3);
+  checkUpdate();
 }
 async function checkUpdate() {
   if (updating) return;
+  clearTimeout(nextCheck); let hours = 6;
   $('updateState').textContent = 'Looking for updates…'; $('checkUpdate').disabled = true;
   try {
     const { update } = await host('checkUpdate');
     $('updateState').textContent = update ? `Version ${update.version} is available` : 'You have the newest version';
     if (!updating) offerUpdate(update);
-  } catch (e) { $('updateState').textContent = e.message; }
-  $('checkUpdate').disabled = false;
+  } catch (e) { $('updateState').textContent = e.message; hours = 0.25; }
+  $('checkUpdate').disabled = false; nextCheck = setTimeout(checkUpdate, hours * 3600e3);
 }
 function offerUpdate(update, error = '') {
   const el = $('update'); el.hidden = !update; if (!update) return;

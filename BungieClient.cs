@@ -22,6 +22,7 @@ public sealed class BungieClient
     public static bool IsRedirect(string address) => Uri.TryCreate(address, UriKind.Absolute, out var uri)
         && uri.GetLeftPart(UriPartial.Path).TrimEnd('/').ToLowerInvariant() is RedirectUrl or OldRedirectUrl;
     private const string Root = "https://www.bungie.net/Platform";
+    private const string Destiny1 = "/D1/Platform/Destiny/"; // the first game has its own address
     private const string TokenUrl = Root + "/App/OAuth/Token/";
     private static readonly HttpClient Http = CreateHttp();
 
@@ -149,7 +150,7 @@ public sealed class BungieClient
     /// <summary>Calls the API and returns Bungie's answer as JSON, also when it is an error answer.</summary>
     public async Task<string> CallAsync(string path, string? body)
     {
-        if (!(path.StartsWith("/Destiny2/", StringComparison.Ordinal) || path == "/User/GetMembershipsForCurrentUser/") || path.Contains(".."))
+        if (!(path.StartsWith("/Destiny2/", StringComparison.Ordinal) || path.StartsWith(Destiny1, StringComparison.Ordinal) || path == "/User/GetMembershipsForCurrentUser/") || path.Contains("..") || path.Contains('%'))
             throw new InvalidOperationException("This address isn't allowed.");
         await _tokenLock.WaitAsync();
         try
@@ -160,7 +161,7 @@ public sealed class BungieClient
         }
         finally { _tokenLock.Release(); }
 
-        using var req = new HttpRequestMessage(body == null ? HttpMethod.Get : HttpMethod.Post, Root + path);
+        using var req = new HttpRequestMessage(body == null ? HttpMethod.Get : HttpMethod.Post, (path.StartsWith(Destiny1, StringComparison.Ordinal) ? "https://www.bungie.net" : Root) + path);
         req.Headers.Add("X-API-Key", _s.ApiKey);
         req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _s.AccessToken);
         if (body != null) req.Content = new StringContent(body, Encoding.UTF8, "application/json");

@@ -1,9 +1,10 @@
 // Serves web/ on http://localhost:5177 for working on the interface in a browser, with a simulated Bungie account.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
-import { FakeBungie } from '../tests/fake-bungie.mjs';
-let fake = new FakeBungie(7), signedIn = false, configured = false;
+import { FakeBungie } from '../tests/fake-bungie.mjs'; import { FakeD1 } from '../tests/fake-bungie-d1.mjs';
+let fake = new FakeBungie(7), old = new FakeD1(7), signedIn = false, configured = false;
 const answer = async m => {
-  if (m.method === 'api') return fake.call(m.path, m.body);
+  if (m.method === 'api' && /^\/D1\/|LinkedProfiles/.test(m.path)) return old.call(m.path, m.body);
+  if (m.method === 'api') { const r = await fake.call(m.path, m.body); if (/Memberships/.test(m.path)) r.Response.bungieNetUser = { membershipId: '1' }; return r; }
   if (m.method === 'saveKeys') { if (!m.apiKey) throw new Error('Fill in the API key and the client ID. The client ID is a number.'); configured = true; }
   if (m.method === 'signIn') signedIn = true; if (m.method === 'signOut') signedIn = false; if (m.method === 'offline') fake.offline = m.on;
   if (m.method === 'waitSignIn') { await new Promise(r => setTimeout(r, m.wait ?? 4000)); signedIn = true; } // the browser comes back
